@@ -30,7 +30,7 @@ const (
 	SudoCommand     string = "sudo"
 )
 
-const tunInterface string = "cscotun0"
+const TunInterface string = "cscotun0"
 
 type Options struct {
 	Sudo bool
@@ -191,7 +191,7 @@ func (f *Filter) AddMasquerade(src []string) error {
 		commands = append(
 			commands,
 			command(
-				f.command, "-t", TableFilter.String(), "-A", ChainTun.String(), "-s", addr, "-o", tunInterface, "-j",
+				f.command, "-t", TableFilter.String(), "-A", ChainTun.String(), "-s", addr, "-o", TunInterface, "-j",
 				"ACCEPT",
 			),
 			command(
@@ -199,7 +199,7 @@ func (f *Filter) AddMasquerade(src []string) error {
 				"--ctstate", "RELATED,ESTABLISHED", "-j", "ACCEPT",
 			),
 			command(
-				f.command, "-t", TableNat.String(), "-A", ChainTun.String(), "-s", addr, "-o", tunInterface, "-j",
+				f.command, "-t", TableNat.String(), "-A", ChainTun.String(), "-s", addr, "-o", TunInterface, "-j",
 				"MASQUERADE",
 			),
 		)

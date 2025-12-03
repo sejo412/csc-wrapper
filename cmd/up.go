@@ -17,6 +17,7 @@ var upCmd = &cobra.Command{
 		if err != nil {
 			log.Fatalf("error init app: %v", err)
 		}
+		a.Out = out
 		if err = a.Connect(); err != nil {
 			log.Fatalf("error up: %v", err)
 		}
@@ -25,4 +26,5 @@ var upCmd = &cobra.Command{
 
 func init() {
 	rootCmd.AddCommand(upCmd)
+	upCmd.Flags().StringVarP(&out, "out", "o", defaultReportFile(), "report file")
 }
