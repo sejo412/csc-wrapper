@@ -230,6 +230,14 @@ func GatewayRouteFilter(entry RouteEntry) bool {
 	return flags.Gateway && !entry.Gateway.Equal(net.IPv4zero)
 }
 
-func Destination(entry RouteEntry) string {
+func DestinationWithMask(entry RouteEntry) string {
 	return fmt.Sprintf("%s/%s", entry.Destination, entry.Mask)
+}
+
+func DestinationWithBits(entry RouteEntry) string {
+	ones, bits := net.IPMask(entry.Mask.To4()).Size()
+	if bits != 32 {
+		ones = 32
+	}
+	return fmt.Sprintf("%s/%d", entry.Destination, ones)
 }

@@ -17,16 +17,18 @@ import (
 
 type Report struct {
 	Destinations Destinations `json:"destination" yaml:"destination"`
+	Cidrs        Cidrs        `json:"cidrs" yaml:"cidrs"`
 	Nameservers  Nameservers  `json:"nameservers" yaml:"nameservers"`
 }
 
 type (
 	Destinations []string
 	Nameservers  []string
+	Cidrs        []string
 )
 
 func NewReport() *Report {
-	return &Report{Destinations: make([]string, 0)}
+	return &Report{Destinations: make(Destinations, 0), Cidrs: make(Cidrs, 0), Nameservers: make(Nameservers, 0)}
 }
 
 func (r *Report) SetDestinations(dest Destinations) {
@@ -35,6 +37,13 @@ func (r *Report) SetDestinations(dest Destinations) {
 
 func (r *Report) AddDestination(dest string) {
 	r.Destinations = append(r.Destinations, dest)
+}
+func (r *Report) SetCidrs(cidrs Cidrs) {
+	r.Cidrs = cidrs
+}
+
+func (r *Report) AddCidr(cidr string) {
+	r.Cidrs = append(r.Cidrs, cidr)
 }
 
 func (r *Report) SetNameservers(ns Nameservers) {
@@ -104,8 +113,9 @@ func (a *App) Connect() error {
 	}
 	defer out.Close()
 	report := NewReport()
-	if dst, err := getRoutes(); err == nil {
+	if dst, cidr, err := getRoutes(); err == nil {
 		report.SetDestinations(dst)
+		report.SetCidrs(cidr)
 	} else {
 		return err
 	}
@@ -169,17 +179,18 @@ func writeReport(out io.Writer, report *Report) error {
 	return nil
 }
 
-func getRoutes() (Destinations, error) {
+func getRoutes() (Destinations, Cidrs, error) {
 	routes, err := route.ParseProcNetRoute()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	devRoutes := route.FilterRoutes(routes, route.InterfaceFilter(dev))
-	var res []string
+	var dests, cidrs []string
 	for _, entry := range devRoutes {
-		res = append(res, route.Destination(entry))
+		dests = append(dests, route.DestinationWithMask(entry))
+		cidrs = append(cidrs, route.DestinationWithBits(entry))
 	}
-	return res, nil
+	return dests, cidrs, nil
 }
 
 func parseResolvConf() (Nameservers, error) {
@@ -200,4 +211,13 @@ func parseResolvConf() (Nameservers, error) {
 		}
 	}
 	return res, nil
+}
+
+func (a *App) Debug() error {
+	r, c, err := getRoutes()
+	if err != nil {
+		return err
+	}
+	fmt.Printf("%s | %s", r, c)
+	return nil
 }
